@@ -1,0 +1,13 @@
+# Foundry Local SDK
+# You are on Windows, so we use the WinML variant: it gets automatic
+# NPU/GPU acceleration via Windows ML instead of falling back to CPU-only.
+# (If you ever move this project to macOS/Linux, swap this one line for:
+#  foundry-local-sdk   -- do NOT install both, they conflict.)
+foundry-local-sdk-winml
+
+# Foundry Local's chat/embedding clients speak the OpenAI wire format,
+# so the official openai package is used as the client library.
+openai
+
+# Web interface (app.py) — CLI (main.py) does not need this.
+streamlit

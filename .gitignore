@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+backup_general_rag/
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

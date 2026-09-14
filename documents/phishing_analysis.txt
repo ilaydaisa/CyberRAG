@@ -1,0 +1,9 @@
+Phishing Analysis
+
+Phishing analysis is the process of examining a suspicious email to determine whether it is malicious, and if so, what kind of threat it poses. Since phishing remains one of the most common ways attackers gain initial access to an organization, analysts in a SOC frequently review reported emails as part of their daily workload.
+
+Header analysis is usually the first step. Email headers contain routing information showing the actual servers a message passed through, which can reveal whether a message truly came from the domain it claims to be from, or was spoofed. Analysts look at fields such as the Return-Path and Received headers, and check authentication results like SPF, DKIM, and DMARC, which indicate whether the sending server was authorized to send mail on behalf of the claimed domain.
+
+Beyond headers, analysts examine the content of the message itself: links are checked (without clicking them directly) to see where they actually lead, since displayed link text can be made to look like a legitimate destination while pointing somewhere else entirely. Attachments are treated with particular caution and are typically analyzed in an isolated environment rather than opened on a normal workstation, since an attachment may contain malware that activates only when opened.
+
+Common indicators that an email is phishing include a mismatched sender domain, urgent or threatening language designed to pressure quick action, generic greetings instead of the recipient's actual name, and requests to enter credentials on a linked page rather than through a known, trusted portal. A single indicator alone isn't always conclusive, which is why analysts typically weigh several signals together before classifying a message as malicious.

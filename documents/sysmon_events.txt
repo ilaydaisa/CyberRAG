@@ -1,0 +1,11 @@
+Sysmon Event IDs
+
+Sysmon (System Monitor) is a Windows system service that logs detailed information about system activity to the Windows Event Log, giving defenders much richer visibility than Windows' built-in auditing alone. Each type of activity Sysmon records is assigned a specific Event ID, and a small number of these IDs account for the majority of what analysts look at day to day.
+
+Event ID 1 — Process Creation. This event is logged every time a new process starts. It records the process name, its full command line, the parent process that launched it, the user account it ran under, and a hash of the executable. Because attackers frequently launch unusual processes (for example, a script host spawning a command shell), Event ID 1 is one of the most commonly reviewed events during an investigation.
+
+Event ID 3 — Network Connection. This event is logged when a process initiates a TCP or UDP network connection. It records the source and destination IP addresses and ports, along with the process that made the connection. Analysts use this event to spot processes making unexpected outbound connections, such as a normal office application suddenly connecting to an unfamiliar external IP address, which can indicate command-and-control activity.
+
+Event ID 22 — DNS Query. This event is logged whenever a process resolves a domain name. It records the queried domain name and the process that made the request. Because many attack tools rely on DNS to locate command-and-control servers or exfiltrate small amounts of data, Event ID 22 is often used to detect connections to newly registered or suspicious-looking domains before a network connection even completes.
+
+Together, these three event types let an analyst reconstruct a fairly complete picture of what a process did: what was launched, what domains it looked up, and what it connected to — often the exact sequence needed to confirm whether a piece of software behaved maliciously.

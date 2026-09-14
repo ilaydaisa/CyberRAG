@@ -1,0 +1,9 @@
+SIEM and Log Analysis
+
+A Security Information and Event Management system, or SIEM, is a platform that collects log data from across an organization's infrastructure — servers, network devices, endpoints, applications, and cloud services — and centralizes it in one place for analysis. The core purpose of a SIEM is to make it possible to correlate events from many different sources that would be impossible to connect manually, and to generate alerts when patterns match known indicators of malicious activity.
+
+A SIEM typically performs three main functions. First, log aggregation: collecting and normalizing log data into a consistent format regardless of its original source. Second, correlation: applying rules or analytics that connect related events across systems, for example linking a failed login on one server with a successful login from an unusual location shortly after. Third, alerting: notifying analysts when correlated activity matches a rule that indicates possible compromise.
+
+Common log sources feeding a SIEM include firewall logs, authentication logs from domain controllers, endpoint detection and response (EDR) telemetry, DNS query logs, and application logs. The value of a SIEM depends heavily on which logs are actually being collected — a gap in log coverage creates a blind spot no correlation rule can fill.
+
+Analysts working with a SIEM commonly perform log analysis to investigate an alert: searching for related events before and after a suspicious log entry, filtering by source IP, username, or process name, and building a timeline of activity. This timeline is often the first artifact produced during an investigation, since it shows the sequence of events an attacker or a legitimate user actually performed.

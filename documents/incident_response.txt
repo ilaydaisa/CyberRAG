@@ -1,0 +1,9 @@
+Incident Response
+
+Incident response, often shortened to IR, is the structured process an organization follows when responding to a suspected or confirmed security breach. Rather than reacting ad hoc, most organizations follow a defined lifecycle so that responses are consistent, well-documented, and don't accidentally destroy evidence or make the situation worse.
+
+The commonly taught IR lifecycle has six phases. Preparation happens before any incident occurs: building playbooks, ensuring logging is in place, and training the team. Identification is the phase where a potential incident is first detected and confirmed as a real security event, rather than a false alarm. Containment focuses on limiting the incident's spread — for example isolating an infected machine from the network — while preserving evidence for later analysis. Eradication involves removing the actual cause of the incident, such as deleting malware or closing the vulnerability that was exploited. Recovery is the process of restoring affected systems to normal operation and confirming they are clean before reconnecting them to production. Lessons Learned is a final review, conducted after the incident is resolved, where the team documents what happened, how it was handled, and what should change to prevent a repeat.
+
+Containment is often split into short-term containment, which stops immediate damage (such as disconnecting a host), and long-term containment, which allows continued operation while a permanent fix is prepared. A common mistake in early-stage incident response is skipping straight to eradication before containment is complete, which can tip off an attacker who still has other access into the environment.
+
+Good incident response also depends heavily on communication — knowing who needs to be informed, what can be said externally, and keeping a clear record of every action taken during the response for later review.

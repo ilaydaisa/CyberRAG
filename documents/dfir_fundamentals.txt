@@ -1,0 +1,9 @@
+DFIR Fundamentals
+
+Digital Forensics and Incident Response, usually abbreviated DFIR, combines two related disciplines: the technical process of collecting and analyzing digital evidence, and the operational process of responding to and containing a security incident. Where general incident response focuses on stopping and recovering from an attack, the forensics side of DFIR focuses on rigorously preserving and examining evidence so it can support root-cause analysis or, when necessary, legal action.
+
+A key concept in digital forensics is the distinction between volatile and non-volatile evidence. Volatile evidence exists only while a system is running and is lost when it's powered off — this includes the contents of RAM, active network connections, and running processes. Non-volatile evidence persists on disk even after shutdown, such as files, registry entries, and event logs. Because volatile evidence disappears quickly, forensic responders often prioritize capturing memory and live system state before a compromised machine is powered down.
+
+Chain of custody is another core forensic principle: a documented record of who collected a piece of evidence, when, how it was handled, and who has accessed it since. Without a clear chain of custody, evidence can be challenged as unreliable or tampered with, which matters both for internal investigations and any potential legal proceedings.
+
+Forensic imaging refers to creating an exact, bit-for-bit copy of a storage device or memory, rather than working directly on the original. Analysis is then performed on the image, ensuring the original evidence remains unmodified. This is a foundational practice in DFIR: investigators should never analyze a live, original system directly if a forensically sound copy can be made instead.

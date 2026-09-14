@@ -1,0 +1,9 @@
+MITRE ATT&CK Basics
+
+MITRE ATT&CK is a publicly available knowledge base that catalogs the tactics and techniques attackers actually use, based on observed real-world intrusions. It gives defenders a shared vocabulary for describing attacker behavior, which is especially useful when writing detection rules or discussing an incident across teams that might otherwise use inconsistent terminology.
+
+The framework distinguishes clearly between tactics and techniques. A tactic represents an attacker's goal at a given stage of an operation — for example, "Initial Access," "Persistence," "Privilege Escalation," or "Exfiltration." A technique represents the specific method used to achieve that goal — for example, under the "Initial Access" tactic, one technique is "Phishing," describing the general method of tricking a user into taking an action that grants the attacker entry. Some techniques have even more specific sub-techniques describing a particular variation, such as phishing delivered via a malicious attachment versus phishing delivered via a malicious link.
+
+ATT&CK organizes these tactics and techniques into a matrix, with tactics as columns (roughly following the order an attack tends to progress) and techniques listed under each relevant tactic. This matrix format lets defenders map real detections or gaps in visibility directly onto specific attacker behaviors, rather than describing threats only in vague terms.
+
+A common practical use of ATT&CK in a SOC is technique-based detection coverage mapping: reviewing which techniques the organization's current tools and log sources could actually detect if they were used, and identifying where coverage is missing. This turns ATT&CK from a reference document into a working checklist for improving detection over time.
