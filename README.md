@@ -1,4 +1,4 @@
-# CyberRAG --- Yerel Siber Güvenlik Bilgi Asistanı
+# CyberRAG: Yerel Siber Güvenlik Bilgi Asistanı
 
 CyberRAG, savunma odaklı siber güvenlik bilgileri için geliştirilmiş
 yerel bir Retrieval-Augmented Generation (RAG) uygulamasıdır. Microsoft
@@ -195,7 +195,7 @@ qwen3-embedding-0.6b
 ## Proje Dosya Yapısı
 
 ``` text
-files/
+CyberRAG/
 ├── app.py
 ├── rag.py
 ├── retrieval.py
@@ -223,32 +223,15 @@ files/
 
 ### Ana Dosyaların Görevleri
 
-  -----------------------------------------------------------------------
-  Dosya                               Görevi
-  ----------------------------------- -----------------------------------
-  `app.py`                            Streamlit web arayüzü, sohbetler,
-                                      New Chat, kaynaklar, retrieval
-                                      detayları ve loading durumu
-
-  `rag.py`                            RAG akışı, prompt oluşturma, dil
-                                      yönetimi, follow-up context ve
-                                      yerel LLM ile cevap üretimi
-
-  `retrieval.py`                      Query embedding, cosine similarity
-                                      ve Top-K sıralaması
-
-  `ingest.py`                         Doküman okuma, chunking, embedding
-                                      oluşturma ve bilgi tabanını yeniden
-                                      oluşturma
-
-  `database.py`                       SQLite şeması ve chunk/embedding
-                                      kayıt işlemleri
-
-  `main.py`                           Komut satırı arayüzü ve isteğe
-                                      bağlı retrieval debug çıktısı
-
-  `test_setup.py`                     Foundry Local ortam/model kontrolü
-  -----------------------------------------------------------------------
+| Dosya | Görevi |
+|---|---|
+| `app.py` | Streamlit web arayüzü, sohbetler, New Chat, kaynaklar, retrieval detayları ve loading durumu |
+| `rag.py` | RAG akışı, prompt oluşturma, dil yönetimi, follow-up context ve yerel LLM ile cevap üretimi |
+| `retrieval.py` | Query embedding, cosine similarity ve Top-K sıralaması |
+| `ingest.py` | Doküman okuma, chunking, embedding oluşturma ve bilgi tabanını yeniden oluşturma |
+| `database.py` | SQLite şeması ve chunk/embedding kayıt işlemleri |
+| `main.py` | Komut satırı arayüzü ve isteğe bağlı retrieval debug çıktısı |
+| `test_setup.py` | Foundry Local ortam/model kontrolü |
 
 ## Kullanılan Teknolojiler
 
@@ -281,34 +264,18 @@ paketleri kullanılmaktadır.
 Mevcut bilgi tabanı savunma odaklı 10 siber güvenlik dokümanından
 oluşmaktadır:
 
-  --------------------------------------------------------------------------
-  Doküman                                Konu
-  -------------------------------------- -----------------------------------
-  `soc_fundamentals.txt`                 SOC amacı, roller ve temel iş akışı
-
-  `siem_log_analysis.txt`                SIEM ve log analizi temelleri
-
-  `sysmon_events.txt`                    Event ID 1, 3 ve 22 dahil önemli
-                                         Sysmon olayları
-
-  `incident_response.txt`                Olay müdahalesi yaşam döngüsü
-
-  `dfir_fundamentals.txt`                Dijital adli analiz ve olay
-                                         müdahalesi temelleri
-
-  `mitre_attack_basics.txt`              MITRE ATT&CK temelleri
-
-  `phishing_analysis.txt`                Savunma odaklı phishing analizi
-
-  `malware_analysis_basics.txt`          Statik ve dinamik malware analizi
-                                         temelleri
-
-  `network_traffic_analysis.txt`         PCAP, flow verisi ve savunma odaklı
-                                         ağ analizi
-
-  `privilege_escalation_detection.txt`   Privilege escalation tespit
-                                         kavramları
-  --------------------------------------------------------------------------
+| Doküman | Konu |
+|---|---|
+| `soc_fundamentals.txt` | SOC amacı, roller ve temel iş akışı |
+| `siem_log_analysis.txt` | SIEM ve log analizi temelleri |
+| `sysmon_events.txt` | Event ID 1, 3 ve 22 dahil önemli Sysmon olayları |
+| `incident_response.txt` | Olay müdahalesi yaşam döngüsü |
+| `dfir_fundamentals.txt` | Dijital adli analiz ve olay müdahalesi temelleri |
+| `mitre_attack_basics.txt` | MITRE ATT&CK temelleri |
+| `phishing_analysis.txt` | Savunma odaklı phishing analizi |
+| `malware_analysis_basics.txt` | Statik ve dinamik malware analizi temelleri |
+| `network_traffic_analysis.txt` | PCAP, flow verisi ve savunma odaklı ağ analizi |
+| `privilege_escalation_detection.txt` | Privilege escalation tespit kavramları |
 
 Bilgi tabanı özellikle küçük ve alan odaklı tutulmuştur. CyberRAG genel
 amaçlı bir internet chatbotu değildir; cevaplarını yerel dokümanlarda
@@ -318,10 +285,12 @@ bulunan bilgilere dayandırmayı hedefler.
 
 Proje Windows ortamı için yapılandırılmıştır.
 
-Proje klasöründe Command Prompt veya PowerShell açın. Mevcut sanal
-ortamı etkinleştirmek için:
+Repoyu indirip sanal ortamı oluşturun ve etkinleştirin:
 
 ``` bat
+git clone https://github.com/ilaydaisa/CyberRAG.git
+cd CyberRAG
+python -m venv .venv
 .venv\Scripts\activate
 ```
 
