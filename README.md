@@ -1,198 +1,185 @@
-# CyberRAG: Yerel Siber Güvenlik Bilgi Asistanı
+# CyberRAG: Local Cybersecurity Knowledge Assistant
 
-CyberRAG, savunma odaklı siber güvenlik bilgileri için geliştirilmiş
-yerel bir Retrieval-Augmented Generation (RAG) uygulamasıdır. Microsoft
-Foundry Local kullanarak hem embedding hem de sohbet modelini
-kullanıcının Windows bilgisayarında yerel olarak çalıştırır.
-Kullanıcının sorusuyla ilgili bilgileri yerel siber güvenlik bilgi
-tabanından getirir ve elde edilen bağlama dayanarak kaynaklarıyla
-birlikte cevap üretir.
+CyberRAG is a local Retrieval-Augmented Generation (RAG) application built
+for defensive cybersecurity knowledge. Using Microsoft Foundry Local, it runs
+both the embedding model and the chat model locally on the user's Windows
+machine. It retrieves information relevant to the user's question from a local
+cybersecurity knowledge base and generates an answer, with its sources, grounded
+in the retrieved context.
 
-Proje; Blue Team, SOC ve DFIR alanlarına yönelik eğitim amaçlı bir bilgi
-asistanı olarak tasarlanmıştır. Mevcut bilgi tabanı SOC temelleri, SIEM
-ve log analizi, Sysmon olayları, olay müdahalesi, DFIR, MITRE ATT&CK,
-phishing analizi, malware analizi, ağ trafiği analizi ve privilege
-escalation tespiti gibi konuları kapsamaktadır.
+The project is designed as an educational knowledge assistant for Blue Team,
+SOC and DFIR work. The current knowledge base covers topics such as SOC
+fundamentals, SIEM and log analysis, Sysmon events, incident response, DFIR,
+MITRE ATT&CK, phishing analysis, malware analysis, network traffic analysis and
+privilege escalation detection.
 
-## Temel Özellikler
+## Key Features
 
--   Microsoft Foundry Local ile yerel model çalıştırma
--   Sohbet modeli olarak `qwen2.5-7b`
--   Embedding modeli olarak `qwen3-embedding-0.6b`
--   Doküman parçalarının ve embedding'lerin SQLite üzerinde saklanması
--   Cosine Similarity ile Top-K = 3 retrieval
--   Getirilen siber güvenlik dokümanlarına dayalı cevap üretimi
--   Her cevapla birlikte kaynak dosyaların gösterilmesi
--   Streamlit arayüzünde similarity skorlarıyla Retrieval Details bölümü
--   Türkçe ve İngilizce soru desteği
--   "Peki Event ID 22?" ve "Bunların farkı nedir?" gibi açık follow-up
-    sorularında konuşma bağlamının kullanılması
--   Sohbet geçmişi ve birden fazla sohbet desteği
--   Modelleri yeniden yüklemeden New Chat oluşturma
--   Streamlit ile model cache mekanizması
--   Cevap oluşturulurken metinsiz loading göstergesi
--   Debug retrieval çıktısı sunabilen CLI arayüzü
--   Blue Team / SOC / DFIR odaklı sistem promptu
--   Yerel model üretiminde cevap uzunluğu ve tekrarları sınırlandırmaya
-    yönelik kontroller
+-   Local model execution with Microsoft Foundry Local
+-   `qwen2.5-7b` as the chat model
+-   `qwen3-embedding-0.6b` as the embedding model
+-   Storage of document chunks and embeddings in SQLite
+-   Top-K = 3 retrieval using cosine similarity
+-   Answer generation grounded in the retrieved cybersecurity documents
+-   Display of the source files alongside every answer
+-   A Retrieval Details section with similarity scores in the Streamlit UI
+-   Support for questions in both Turkish and English
+-   Use of conversation context for open follow-up questions such as
+    "What about Event ID 22?" and "What is the difference between them?"
+-   Chat history and support for multiple conversations
+-   Creating a New Chat without reloading the models
+-   A model caching mechanism with Streamlit
+-   A text-free loading indicator while an answer is being generated
+-   A CLI interface that can show debug retrieval output
+-   A Blue Team / SOC / DFIR focused system prompt
+-   Controls to limit answer length and repetition in local model generation
 
-## Mimari
+## Architecture
 
-Uygulama; doküman işleme, depolama, retrieval, cevap üretimi ve
-kullanıcı arayüzü katmanlarını ayrı Python modüllerinde tutar.
+The application keeps document processing, storage, retrieval, answer
+generation and the user interface in separate Python modules.
 
 ``` text
-Siber Güvenlik Dokümanları
+Cybersecurity Documents
           |
           v
        Chunking
           |
           v
-  Doküman Embedding'leri
+   Document Embeddings
           |
           v
    SQLite knowledge.db
           |
           +-----------------------------+
                                         |
-Kullanıcı Sorusu                        |
+User Question                           |
        |                                |
        v                                |
-Soru Embedding'i                        |
+Question Embedding                      |
        |                                |
        v                                |
 Cosine Similarity <---------------------+
        |
        v
-En İlgili Top-K Chunk
+Most Relevant Top-K Chunks
        |
        v
-Context Oluşturma
+Context Building
        |
        v
-Yerel Chat Modeli
+Local Chat Model
        |
        v
-Kaynağa Dayalı Cevap + Kaynaklar
+Grounded Answer + Sources
 ```
 
-Özet RAG akışı:
+Summary of the RAG flow:
 
 ``` text
-Dokümanlar → Chunking → Embeddings → SQLite
-→ Kullanıcı Sorusu → Query Embedding
+Documents → Chunking → Embeddings → SQLite
+→ User Question → Query Embedding
 → Cosine Similarity → Top-K Context
-→ Yerel LLM → Kaynağa Dayalı Cevap + Kaynaklar
+→ Local LLM → Grounded Answer + Sources
 ```
 
 ## RAG Pipeline
 
-### 1. Dokümanların İşlenmesi
+### 1. Document Processing
 
-`ingest.py`, `documents/` klasöründeki `.txt` ve `.md` dosyalarını okur.
-Dokümanlar yaklaşık 150 kelimelik parçalara ayrılır. Daha sonra her
-chunk için `qwen3-embedding-0.6b` modeliyle embedding oluşturulur.
+`ingest.py` reads the `.txt` and `.md` files in the `documents/` folder. The
+documents are split into chunks of roughly 150 words each. An embedding is then
+created for every chunk with the `qwen3-embedding-0.6b` model.
 
-Mevcut siber güvenlik bilgi tabanında 10 dokümandan toplam 26 chunk
-oluşturulmaktadır.
+The current cybersecurity knowledge base produces a total of 26 chunks from 10
+documents.
 
-### 2. Verilerin Saklanması
+### 2. Data Storage
 
-`database.py`, her chunk için aşağıdaki bilgileri SQLite veritabanında
-saklar:
+For every chunk, `database.py` stores the following in an SQLite database:
 
--   kaynak dosya adı
--   chunk metni
--   embedding vektörü
+-   source file name
+-   chunk text
+-   embedding vector
 
-Standart SQLite doğrudan vector veri tipi sağlamadığı için embedding
-değerleri JSON formatında saklanır.
+Because standard SQLite does not provide a native vector data type, the
+embedding values are stored in JSON format.
 
-Veritabanı:
+The database lives at:
 
 ``` text
 data/knowledge.db
 ```
 
-konumunda tutulur.
-
-`ingest.py` yeniden çalıştırıldığında mevcut chunk kayıtları
-temizlenerek `documents/` klasörünün güncel içeriğine göre bilgi tabanı
-yeniden oluşturulur.
+When `ingest.py` is run again, the existing chunk records are cleared and the
+knowledge base is rebuilt from the current contents of the `documents/` folder.
 
 ### 3. Retrieval
 
-Kullanıcı bir soru gönderdiğinde `retrieval.py` şu işlemleri
-gerçekleştirir:
+When the user submits a question, `retrieval.py` performs the following:
 
-1.  Sorunun embedding'ini, dokümanlarda kullanılan aynı embedding
-    modeliyle oluşturur.
-2.  SQLite'ta saklanan chunk ve embedding'leri yükler.
-3.  Soru vektörü ile her chunk vektörü arasındaki cosine similarity
-    değerini hesaplar.
-4.  Sonuçları similarity skoruna göre sıralar.
-5.  En yüksek skora sahip üç chunk'ı döndürür.
+1.  Creates the question's embedding with the same embedding model used for the
+    documents.
+2.  Loads the chunks and embeddings stored in SQLite.
+3.  Computes the cosine similarity between the question vector and each chunk
+    vector.
+4.  Sorts the results by similarity score.
+5.  Returns the three highest-scoring chunks.
 
-Doküman ve kullanıcı sorularının aynı embedding modeliyle işlenmesi,
-vektörlerin aynı anlam uzayında karşılaştırılabilmesi açısından
-önemlidir.
+Processing both the documents and the user questions with the same embedding
+model is important so that the vectors can be compared in the same semantic
+space.
 
-### 4. Bağlamsal Follow-up Soruları
+### 4. Contextual Follow-up Questions
 
-`rag.py`, açık biçimde önceki konuşmaya referans veren sorular için
-hafif bir contextual retrieval mekanizması içerir.
+`rag.py` includes a lightweight contextual retrieval mechanism for questions
+that explicitly refer to the previous conversation.
 
-Örneğin:
-
-``` text
-SOC nedir?
-```
-
-bağımsız bir soru olarak değerlendirilir.
-
-Buna karşılık:
+For example:
 
 ``` text
-Peki Event ID 22?
+What is a SOC?
 ```
 
-gibi bir soru, retrieval sorgusunu daha anlamlı hâle getirmek için
-önceki kullanıcı mesajından yararlanabilir.
+is treated as a standalone question.
 
-Bu yaklaşım, konuşma geçmişini yeni bir bilgi kaynağı olarak kullanmak
-yerine yalnızca referansların anlaşılmasına yardımcı olur.
+By contrast, a question such as:
 
-### 5. Kaynağa Dayalı Cevap Üretimi
+``` text
+What about Event ID 22?
+```
 
-Retrieval sonucunda bulunan chunk'lar etiketli bir context bloğuna
-dönüştürülerek yerel chat modeline gönderilir. CyberRAG sistem promptu
-modelden:
+can use the previous user message to make the retrieval query more meaningful.
 
--   olgusal cevaplarını getirilen context'e dayandırmasını,
--   bilgi dokümanlarda yoksa bunu belirtmesini,
--   kısa ve anlaşılır cevap vermesini,
--   savunma odaklı siber güvenlik perspektifini korumasını,
--   soruya göre Türkçe veya İngilizce cevap vermesini,
--   yerleşik teknik siber güvenlik terimlerini gereksiz yere
-    çevirmemesini,
--   konuşma geçmişini yalnızca follow-up referanslarını anlamak amacıyla
-    kullanmasını
+This approach does not use the conversation history as a new source of
+information; it only helps resolve references.
 
-ister.
+### 5. Grounded Answer Generation
 
-Güncel sohbet modeli:
+The chunks found during retrieval are turned into a labeled context block and
+sent to the local chat model. The CyberRAG system prompt asks the model to:
+
+-   ground its factual answers in the retrieved context,
+-   state when the information is not in the documents,
+-   give short and clear answers,
+-   keep a defensive cybersecurity perspective,
+-   answer in Turkish or English depending on the question,
+-   avoid unnecessarily translating established technical cybersecurity terms,
+-   use the conversation history only to understand follow-up references.
+
+Current chat model:
 
 ``` text
 qwen2.5-7b
 ```
 
-Güncel embedding modeli:
+Current embedding model:
 
 ``` text
 qwen3-embedding-0.6b
 ```
 
-## Proje Dosya Yapısı
+## Project File Structure
 
 ``` text
 CyberRAG/
@@ -221,71 +208,68 @@ CyberRAG/
     └── knowledge.db
 ```
 
-### Ana Dosyaların Görevleri
+### Role of the Main Files
 
-| Dosya | Görevi |
+| File | Role |
 |---|---|
-| `app.py` | Streamlit web arayüzü, sohbetler, New Chat, kaynaklar, retrieval detayları ve loading durumu |
-| `rag.py` | RAG akışı, prompt oluşturma, dil yönetimi, follow-up context ve yerel LLM ile cevap üretimi |
-| `retrieval.py` | Query embedding, cosine similarity ve Top-K sıralaması |
-| `ingest.py` | Doküman okuma, chunking, embedding oluşturma ve bilgi tabanını yeniden oluşturma |
-| `database.py` | SQLite şeması ve chunk/embedding kayıt işlemleri |
-| `main.py` | Komut satırı arayüzü ve isteğe bağlı retrieval debug çıktısı |
-| `test_setup.py` | Foundry Local ortam/model kontrolü |
+| `app.py` | Streamlit web UI: conversations, New Chat, sources, retrieval details and loading state |
+| `rag.py` | RAG flow, prompt building, language handling, follow-up context and answer generation with the local LLM |
+| `retrieval.py` | Query embedding, cosine similarity and Top-K ranking |
+| `ingest.py` | Document reading, chunking, embedding creation and knowledge base rebuilding |
+| `database.py` | SQLite schema and chunk/embedding storage operations |
+| `main.py` | Command-line interface and optional retrieval debug output |
+| `test_setup.py` | Foundry Local environment/model check |
 
-## Kullanılan Teknolojiler
+## Technologies Used
 
 -   Python
 -   Microsoft Foundry Local
 -   Foundry Local WinML SDK
--   OpenAI uyumlu Foundry Local model istemcileri
+-   OpenAI-compatible Foundry Local model clients
 -   Streamlit
 -   SQLite
 -   Cosine Similarity
--   Yerel embedding ve chat modelleri
+-   Local embedding and chat models
 
-Windows ortamında kullanılan temel bağımlılık:
+The core dependency used on Windows:
 
 ``` text
 foundry-local-sdk-winml
 ```
 
-Projede ayrıca:
+The project also uses the packages:
 
 ``` text
 openai
 streamlit
 ```
 
-paketleri kullanılmaktadır.
+## Knowledge Base
 
-## Bilgi Tabanı
+The current knowledge base consists of 10 defensive cybersecurity documents:
 
-Mevcut bilgi tabanı savunma odaklı 10 siber güvenlik dokümanından
-oluşmaktadır:
-
-| Doküman | Konu |
+| Document | Topic |
 |---|---|
-| `soc_fundamentals.txt` | SOC amacı, roller ve temel iş akışı |
-| `siem_log_analysis.txt` | SIEM ve log analizi temelleri |
-| `sysmon_events.txt` | Event ID 1, 3 ve 22 dahil önemli Sysmon olayları |
-| `incident_response.txt` | Olay müdahalesi yaşam döngüsü |
-| `dfir_fundamentals.txt` | Dijital adli analiz ve olay müdahalesi temelleri |
-| `mitre_attack_basics.txt` | MITRE ATT&CK temelleri |
-| `phishing_analysis.txt` | Savunma odaklı phishing analizi |
-| `malware_analysis_basics.txt` | Statik ve dinamik malware analizi temelleri |
-| `network_traffic_analysis.txt` | PCAP, flow verisi ve savunma odaklı ağ analizi |
-| `privilege_escalation_detection.txt` | Privilege escalation tespit kavramları |
+| `soc_fundamentals.txt` | SOC purpose, roles and basic workflow |
+| `siem_log_analysis.txt` | SIEM and log analysis fundamentals |
+| `sysmon_events.txt` | Important Sysmon events, including Event IDs 1, 3 and 22 |
+| `incident_response.txt` | The incident response lifecycle |
+| `dfir_fundamentals.txt` | Digital forensics and incident response fundamentals |
+| `mitre_attack_basics.txt` | MITRE ATT&CK fundamentals |
+| `phishing_analysis.txt` | Defensive phishing analysis |
+| `malware_analysis_basics.txt` | Static and dynamic malware analysis fundamentals |
+| `network_traffic_analysis.txt` | PCAP, flow data and defensive network analysis |
+| `privilege_escalation_detection.txt` | Privilege escalation detection concepts |
 
-Bilgi tabanı özellikle küçük ve alan odaklı tutulmuştur. CyberRAG genel
-amaçlı bir internet chatbotu değildir; cevaplarını yerel dokümanlarda
-bulunan bilgilere dayandırmayı hedefler.
+The knowledge base is deliberately kept small and domain-focused. CyberRAG is
+not a general-purpose internet chatbot; it aims to ground its answers in the
+information found in the local documents.
 
-## Kurulum
+## Installation
 
-Proje Windows ortamı için yapılandırılmıştır.
+The project is configured for a Windows environment.
 
-Repoyu indirip sanal ortamı oluşturun ve etkinleştirin:
+Clone the repository, then create and activate the virtual environment:
 
 ``` bat
 git clone https://github.com/ilaydaisa/CyberRAG.git
@@ -294,265 +278,246 @@ python -m venv .venv
 .venv\Scripts\activate
 ```
 
-Bağımlılıkları kurmak için:
+Install the dependencies:
 
 ``` bat
 pip install -r requirements.txt
 ```
 
-## Model Yapılandırması
+## Model Configuration
 
-CyberRAG güncel olarak şu modelleri kullanır:
+CyberRAG currently uses the following models:
 
 ``` text
 Chat Model:      qwen2.5-7b
 Embedding Model: qwen3-embedding-0.6b
 ```
 
-Model yönetimi `rag.py` içinde `FoundryLocalManager` üzerinden
-gerçekleştirilir. Gerektiğinde Foundry Local seçilen modeli indirir ve
-ardından yerel olarak yükler.
+Model management is handled through `FoundryLocalManager` in `rag.py`. When
+needed, Foundry Local downloads the selected model and then loads it locally.
 
-Streamlit uygulamasında modeller `st.cache_resource` ile cache'e alınır.
-Bu nedenle New Chat oluşturmak veya sohbetler arasında geçiş yapmak
-modellerin her seferinde yeniden yüklenmesini gerektirmez.
+In the Streamlit app the models are cached with `st.cache_resource`, so
+creating a New Chat or switching between conversations does not require the
+models to be reloaded each time.
 
-## Bilgi Tabanının Oluşturulması
+## Building the Knowledge Base
 
-Kaynak `.txt` veya `.md` dokümanlarını:
+Place the source `.txt` or `.md` documents into:
 
 ``` text
 documents/
 ```
 
-klasörüne yerleştirin.
-
-Daha sonra:
+Then run:
 
 ``` bat
 python ingest.py
 ```
 
-komutunu çalıştırın.
+The ingestion process:
 
-Ingestion süreci:
+1.  finds the documents,
+2.  splits the documents into chunks,
+3.  creates the embeddings,
+4.  clears the previous chunk records,
+5.  saves the new chunks and embeddings into `data/knowledge.db`.
 
-1.  dokümanları bulur,
-2.  dokümanları chunk'lara ayırır,
-3.  embedding'leri oluşturur,
-4.  önceki chunk kayıtlarını temizler,
-5.  yeni chunk ve embedding'leri `data/knowledge.db` içine kaydeder.
+With the current 10 cybersecurity documents, a total of 26 chunks with
+1024-dimensional embeddings are produced.
 
-Mevcut 10 siber güvenlik dokümanı ile 1024 boyutlu embedding'lere sahip
-toplam 26 chunk oluşturulmaktadır.
+When the contents of `documents/` change, the ingestion process must be run
+again.
 
-`documents/` içeriği değiştirildiğinde ingestion işlemi yeniden
-çalıştırılmalıdır.
+## Running the Streamlit App
 
-## Streamlit Uygulamasını Çalıştırma
-
-Sanal ortamı etkinleştirdikten sonra:
+After activating the virtual environment, run:
 
 ``` bat
 streamlit run app.py
 ```
 
-komutunu çalıştırın.
-
-Streamlit uygulaması normalde tarayıcıda:
+The Streamlit app normally opens in the browser at:
 
 ``` text
 http://localhost:8501
 ```
 
-adresinde açılır.
+The web interface provides:
 
-Web arayüzünde:
-
--   soru giriş alanı,
--   yerel cevap üretimi,
+-   a question input field,
+-   local answer generation,
 -   Retrieved Sources,
--   similarity skorlarını içeren Retrieval Details,
--   birden fazla sohbet,
+-   Retrieval Details including similarity scores,
+-   multiple conversations,
 -   New Chat,
 -   System Configuration,
--   cevap oluşturulurken küçük bir loading göstergesi
+-   a small loading indicator while the answer is being generated.
 
-bulunmaktadır.
+## Running from the CLI
 
-## CLI ile Çalıştırma
+CyberRAG can also be used from the command line.
 
-CyberRAG komut satırı üzerinden de kullanılabilir.
-
-Normal mod:
+Normal mode:
 
 ``` bat
 python main.py
 ```
 
-Debug modu:
+Debug mode:
 
 ``` bat
 python main.py --debug
 ```
 
-Debug modunda cevap üretilmeden önce retrieval sonucunda getirilen
-chunk'lar, similarity skorları ve kaynak dosya adları görüntülenir.
-Böylece sistemin yalnızca LLM'e soru göndermediği, gerçekten retrieval
-gerçekleştirdiği gözlemlenebilir.
+In debug mode, before an answer is generated, the retrieved chunks, their
+similarity scores and source file names are displayed. This makes it possible
+to observe that the system is not simply sending the question to the LLM but is
+actually performing retrieval.
 
-CLI'dan çıkmak için:
+To exit the CLI, type:
 
 ``` text
 quit
 ```
 
-veya:
+or:
 
 ``` text
 exit
 ```
 
-yazılabilir.
+## Example Usage
 
-## Örnek Kullanım
-
-### Bağımsız soru
+### Standalone question
 
 ``` text
-SOC nedir?
+What is a SOC?
 ```
 
-Beklenen davranış: `soc_fundamentals.txt` başta olmak üzere SOC ile
-ilgili chunk'ların getirilmesi ve Türkçe cevap oluşturulması.
+Expected behavior: retrieval of SOC-related chunks, led by
+`soc_fundamentals.txt`, and generation of an answer.
 
-### Sysmon sorusu
+### Sysmon question
+
+``` text
+What does Sysmon Event ID 3 show?
+```
+
+Expected behavior: retrieval of the `sysmon_events.txt` document and an
+explanation that Event ID 3 records the network connection event.
+
+### Follow-up question
+
+``` text
+What about Event ID 22?
+```
+
+The conversation context helps the system understand that this is a follow-up
+related to Sysmon; the factual answer is still based on the document content
+brought in by retrieval.
+
+Then:
+
+``` text
+What is the difference between them?
+```
+
+can be used to compare the previously discussed Sysmon Event IDs.
+
+### Question in Turkish
 
 ``` text
 Sysmon Event ID 3 neyi gösterir?
 ```
 
-Beklenen davranış: `sysmon_events.txt` dokümanının getirilmesi ve Event
-ID 3'ün network connection olayını kaydettiğinin açıklanması.
+Using the same local knowledge base, CyberRAG can also produce answers in
+Turkish.
 
-### Follow-up soru
+## Tests
 
-``` text
-Peki Event ID 22?
-```
+During development the system was tested for the following behaviors:
 
-Konuşma bağlamı bunun Sysmon ile ilgili bir devam sorusu olduğunu
-anlamaya yardımcı olur; olgusal cevap yine retrieval ile getirilen
-doküman içeriğine dayanır.
+-   questions whose explicit answer is in a document,
+-   questions whose answer is not in the knowledge base,
+-   general/ambiguous questions,
+-   empty CLI input,
+-   consecutive questions,
+-   clean exit with `quit` / `exit`,
+-   retrieval ranking and similarity scores,
+-   source file display,
+-   questions in Turkish and English,
+-   open follow-up questions,
+-   New Chat and switching between conversations.
 
-Ardından:
-
-``` text
-Bunların farkı nedir?
-```
-
-sorusu ile daha önce konuşulan Sysmon Event ID'leri karşılaştırılabilir.
-
-### İngilizce soru
+Example retrieval test:
 
 ``` text
 What does Sysmon Event ID 3 show?
 ```
 
-CyberRAG aynı yerel bilgi tabanını kullanarak İngilizce cevap da
-üretebilir.
-
-## Testler
-
-Geliştirme sürecinde sistem aşağıdaki davranışlar açısından test
-edilmiştir:
-
--   dokümanda açık cevabı bulunan sorular,
--   cevabı bilgi tabanında bulunmayan sorular,
--   genel/belirsiz sorular,
--   boş CLI input,
--   ardışık sorular,
--   `quit` / `exit` ile temiz çıkış,
--   retrieval sıralaması ve similarity skorları,
--   kaynak dosya gösterimi,
--   Türkçe ve İngilizce sorular,
--   açık follow-up soruları,
--   New Chat ve sohbetler arasında geçiş.
-
-Örnek retrieval testi:
-
-``` text
-What does Sysmon Event ID 3 show?
-```
-
-Beklenen en ilgili kaynak:
+Expected most relevant source:
 
 ``` text
 sysmon_events.txt
 ```
 
-Grounding davranışını test etmek için bilgi tabanında bulunmayan bir
-bilgi sorularak CyberRAG'in değer uydurmaması kontrol edilebilir.
+To test grounding behavior, you can ask about information that is not in the
+knowledge base and verify that CyberRAG does not make up a value.
 
-## Sınırlamalar
+## Limitations
 
-CyberRAG eğitim amaçlı yerel bir RAG prototipidir ve bazı sınırlamalara
-sahiptir:
+CyberRAG is an educational, local RAG prototype and has some limitations:
 
--   Bilgi tabanı yalnızca `documents/` içindeki dokümanlarla sınırlıdır.
--   Retrieval, özel bir vector database yerine tüm chunk'lar üzerinde
-    brute-force cosine similarity hesaplar.
--   Embedding'ler SQLite içinde JSON metni olarak tutulur; bu küçük
-    proje için uygundur ancak büyük ölçekli vector search için
-    tasarlanmamıştır.
--   Top-K retrieval için şu anda katı bir similarity threshold
-    kullanılmadığından, bilgi tabanında gerçek cevabı olmayan sorular
-    için de en yakın chunk'lar dönebilir.
--   Retrieved Sources, retrieval tarafından getirilen dosyaları
-    gösterir; listelenen her kaynağın final cevabın her cümlesine eşit
-    katkı sağladığı anlamına gelmez.
--   Follow-up çözümleme, ayrı bir query-rewriting modeli yerine hafif ve
-    deterministik kurallar kullanır.
--   Yerel model kalitesi ve cevap süresi kullanılan modele ve bilgisayar
-    donanımına bağlıdır.
--   Türkçe cevap kalitesi de kullanılan yerel chat modeline bağlıdır.
--   Uygulama canlı threat intelligence, harici SIEM sistemleri veya
-    internet kaynaklarından bilgi çekmez.
--   Sistem savunma amaçlı bilgi desteği için tasarlanmıştır; otonom
-    incident response veya offensive security aracı değildir.
+-   The knowledge base is limited to the documents in `documents/`.
+-   Retrieval computes brute-force cosine similarity over all chunks instead of
+    using a dedicated vector database.
+-   Embeddings are stored as JSON text inside SQLite; this is fine for a small
+    project but is not designed for large-scale vector search.
+-   Because no strict similarity threshold is currently used for Top-K
+    retrieval, the nearest chunks may still be returned for questions whose true
+    answer is not in the knowledge base.
+-   Retrieved Sources shows the files brought in by retrieval; it does not mean
+    that every listed source contributes equally to every sentence of the final
+    answer.
+-   Follow-up resolution uses lightweight, deterministic rules instead of a
+    separate query-rewriting model.
+-   Local model quality and response time depend on the model used and on the
+    computer's hardware.
+-   Turkish answer quality also depends on the local chat model used.
+-   The application does not pull information from live threat intelligence,
+    external SIEM systems or internet sources.
+-   The system is designed for defensive knowledge support; it is not an
+    autonomous incident response or offensive security tool.
 
-## Gelecekte Yapılabilecek Geliştirmeler
+## Possible Future Improvements
 
--   Düşük güvenli retrieval sonuçları için similarity threshold
-    eklenmesi
--   Daha büyük bilgi tabanlarında chunk embedding'lerinin bellekte
-    cache'lenmesi
--   Daha gelişmiş conversational query rewriting
--   Doküman metadata'ları ve daha ayrıntılı kaynak gösterimi
--   PDF ve ek doküman formatlarının desteklenmesi
--   Kuruma özel daha geniş siber güvenlik bilgi tabanlarının
-    kullanılması
--   Retrieval kalitesi ve grounded cevap doğruluğu için ölçülebilir
-    değerlendirme metrikleri
--   Çok dilli model performansının daha sistematik test edilmesi
--   Arayüzden model seçimi
--   Daha kapsamlı siber güvenlik regression testleri
--   Local-first mimari korunarak savunma amaçlı veri kaynaklarıyla
-    entegrasyon
+-   Adding a similarity threshold for low-confidence retrieval results
+-   Caching chunk embeddings in memory for larger knowledge bases
+-   More advanced conversational query rewriting
+-   Document metadata and more detailed source attribution
+-   Support for PDF and additional document formats
+-   Using broader, organization-specific cybersecurity knowledge bases
+-   Measurable evaluation metrics for retrieval quality and grounded answer
+    accuracy
+-   More systematic testing of multilingual model performance
+-   Model selection from the interface
+-   More comprehensive cybersecurity regression tests
+-   Integration with defensive data sources while preserving the local-first
+    architecture
 
-## Projenin Amacı
+## Purpose of the Project
 
-CyberRAG, küçük ölçekli ve tamamen yerel bir RAG sisteminin uçtan uca
-çalışma mantığını göstermeyi amaçlamaktadır:
+CyberRAG aims to demonstrate the end-to-end working logic of a small-scale,
+fully local RAG system:
 
-1.  alan odaklı dokümanların hazırlanması,
-2.  dokümanların chunk'lara ayrılması,
-3.  embedding oluşturulması ve saklanması,
-4.  kullanıcı sorusuna anlamsal olarak en yakın context'in bulunması,
-5.  context'in yerel LLM'e verilmesi,
-6.  kaynaklara dayalı cevap oluşturulması,
-7.  sistemin hem CLI hem de web arayüzü üzerinden kullanılabilmesi.
+1.  preparing domain-focused documents,
+2.  splitting the documents into chunks,
+3.  creating and storing embeddings,
+4.  finding the context semantically closest to the user's question,
+5.  passing the context to the local LLM,
+6.  generating a source-grounded answer,
+7.  making the system usable through both a CLI and a web interface.
 
-Projenin amacı genel amaçlı bir chatbot geliştirmek değil; belirli bir
-siber güvenlik bilgi alanı üzerinde çalışan, açıklanabilir ve yerel bir
-RAG mimarisini uygulamalı olarak göstermektir.
+The goal of the project is not to build a general-purpose chatbot, but to
+demonstrate, in practice, an explainable and local RAG architecture that works
+over a specific cybersecurity knowledge domain.
